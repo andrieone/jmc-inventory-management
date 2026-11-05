@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { PackagePlus } from 'lucide-react';
+import { Bookmark, PackagePlus } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -10,7 +10,9 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { index as categoriesIndex } from '@/routes/categories';
 import { index as incomingGoodsIndex } from '@/routes/incoming-goods';
+import { index as subCategoriesIndex } from '@/routes/sub-categories';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -18,6 +20,16 @@ const mainNavItems: NavItem[] = [
         title: 'Barang Masuk',
         href: incomingGoodsIndex(),
         icon: PackagePlus,
+    },
+    {
+        title: 'Master Data',
+        href: categoriesIndex(),
+        icon: Bookmark,
+        adminOnly: true,
+        children: [
+            { title: 'Kategori', href: categoriesIndex() },
+            { title: 'Sub Kategori', href: subCategoriesIndex() },
+        ],
     },
 ];
 
