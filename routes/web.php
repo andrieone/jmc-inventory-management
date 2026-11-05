@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\IncomingGoodController;
 use App\Http\Controllers\SubCategoryController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -8,7 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/incoming-goods')->name('home');
 
 Route::middleware('auth')->group(function () {
-    Route::inertia('incoming-goods', 'incoming-goods/index')->name('incoming-goods.index');
+    Route::get('incoming-goods/{incomingGood}/attachment', [IncomingGoodController::class, 'attachment'])->name('incoming-goods.attachment');
+    Route::resource('incoming-goods', IncomingGoodController::class)
+        ->except(['show'])
+        ->parameters(['incoming-goods' => 'incomingGood']);
 
     Route::middleware('can:admin')->group(function () {
         Route::prefix('master-data')->group(function () {

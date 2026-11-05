@@ -1,13 +1,44 @@
-import { Head } from '@inertiajs/react';
-import { index } from '@/routes/incoming-goods';
+import { Head, Link } from '@inertiajs/react';
+import { CircleCheck, CircleMinus, Plus } from 'lucide-react';
+import { IncomingGoodsTable } from '@/components/incoming-goods-table';
+import { Pagination } from '@/components/pagination';
+import { Button } from '@/components/ui/button';
+import { Card, CardToolbar } from '@/components/ui/table';
+import { create, index } from '@/routes/incoming-goods';
+import type { IncomingGoodListItem, Paginated } from '@/types';
 
-export default function IncomingGoodsIndex() {
+type Props = {
+    incomingGoods: Paginated<IncomingGoodListItem>;
+};
+
+export default function IncomingGoodsIndex({ incomingGoods }: Props) {
     return (
         <>
             <Head title="Barang Masuk" />
-            <div className="rounded-lg border bg-white p-6 text-sm text-muted-foreground">
-                Belum ada data barang masuk.
-            </div>
+
+            <Card>
+                <CardToolbar>
+                    <Button asChild>
+                        <Link href={create()}>
+                            <Plus /> Tambah Data
+                        </Link>
+                    </Button>
+                </CardToolbar>
+
+                <IncomingGoodsTable
+                    rows={incomingGoods.data}
+                    firstRowNumber={incomingGoods.from ?? 1}
+                    renderStatus={(row) =>
+                        row.is_verified ? (
+                            <CircleCheck className="mx-auto size-5 text-green-600" />
+                        ) : (
+                            <CircleMinus className="mx-auto size-5 text-slate-400" />
+                        )
+                    }
+                />
+
+                <Pagination paginator={incomingGoods} />
+            </Card>
         </>
     );
 }

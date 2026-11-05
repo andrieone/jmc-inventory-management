@@ -63,10 +63,16 @@ class SubCategoryController extends Controller
     }
 
     /**
-     * Delete the given sub category.
+     * Delete the given sub category when no incoming goods use it.
      */
     public function destroy(SubCategory $subCategory): RedirectResponse
     {
+        if ($subCategory->incomingGoods()->exists()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Sub kategori sudah digunakan pada data barang masuk dan tidak dapat dihapus.']);
+
+            return back();
+        }
+
         $subCategory->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Sub kategori berhasil dihapus.']);

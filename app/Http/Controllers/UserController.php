@@ -95,12 +95,18 @@ class UserController extends Controller
     }
 
     /**
-     * Delete the given user.
+     * Delete the given user when they have no incoming goods.
      */
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($request->user()->is($user)) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+
+            return back();
+        }
+
+        if ($user->incomingGoods()->exists()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'User memiliki data barang masuk dan tidak dapat dihapus. Kunci user tersebut sebagai gantinya.']);
 
             return back();
         }
