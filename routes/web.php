@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\SubCategoryController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/incoming-goods')->name('home');
@@ -16,5 +17,8 @@ Route::middleware('auth')->group(function () {
                 ->except(['create', 'show', 'edit'])
                 ->parameters(['sub-categories' => 'subCategory']);
         });
+
+        Route::patch('users/{user}/lock', [UserController::class, 'toggleLock'])->name('users.toggle-lock');
+        Route::resource('users', UserController::class)->except(['create', 'show', 'edit']);
     });
 });

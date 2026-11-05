@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Bookmark, PackagePlus } from 'lucide-react';
+import { Bookmark, PackagePlus, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import {
@@ -13,6 +13,7 @@ import {
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as incomingGoodsIndex } from '@/routes/incoming-goods';
 import { index as subCategoriesIndex } from '@/routes/sub-categories';
+import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -30,6 +31,12 @@ const mainNavItems: NavItem[] = [
             { title: 'Kategori', href: categoriesIndex() },
             { title: 'Sub Kategori', href: subCategoriesIndex() },
         ],
+    },
+    {
+        title: 'Manajemen User',
+        href: usersIndex(),
+        icon: Users,
+        adminOnly: true,
     },
 ];
 
