@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the application's database with test accounts and demo data.
      */
     public function run(): void
     {
@@ -28,6 +28,18 @@ class DatabaseSeeder extends Seeder
             'name' => 'Joko Suyanto',
             'email' => 'joko.suyanto@jmc.co.id',
             'password' => 'Operator123',
+        ]);
+
+        User::query()->updateOrCreate(['username' => 'operator02'], [
+            'role' => Role::Operator,
+            'name' => 'Liana Dewi Lestari',
+            'email' => 'liana.dewi@jmc.co.id',
+            'password' => 'Operator123',
+        ]);
+
+        $this->call([
+            MasterDataSeeder::class,
+            IncomingGoodSeeder::class,
         ]);
     }
 }
