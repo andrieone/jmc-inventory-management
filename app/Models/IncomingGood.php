@@ -87,4 +87,36 @@ class IncomingGood extends Model
             $query->where('operator_id', $user->id);
         }
     }
+
+    /**
+     * Apply the list filters, search keyword and sorting.
+     *
+     * Sorting by total requires the "grand_total" items sum to be selected.
+     *
+     * @param  Builder<IncomingGood>  $query
+     * @param  array{category_id: int|null, sub_category_id: int|null, year: int|null, search: string, sort: string, direction: 'asc'|'desc'}  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): void
+    {
+        $query
+            ->when($filters['category_id'], fn (Builder $query, int $categoryId) => $query->whereHas(
+                'subCategory',
+                fn (Builder $query) => $query->where('category_id', $categoryId),
+            ))
+            ->when($filters['sub_category_id'], fn (Builder $query, int $subCategoryId) => $query->where('sub_category_id', $subCategoryId))
+            ->when($filters['year'], fn (Builder $query, int $year) => $query->whereYear('created_at', $year))
+            ->when($filters['search'] !== '', fn (Builder $query) => $query->where(
+                fn (Builder $query) => $query
+                    ->whereLike('origin', "%{$filters['search']}%")
+                    ->orWhereHas('subCategory', fn (Builder $query) => $query->whereLike('name', "%{$filters['search']}%")),
+            ));
+
+        $column = match ($filters['sort']) {
+            'origin' => 'origin',
+            'total' => 'grand_total',
+            default => 'created_at',
+        };
+
+        $query->orderBy($column, $filters['direction'])->orderBy('id', $filters['direction']);
+    }
 }

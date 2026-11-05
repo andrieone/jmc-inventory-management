@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\SaveIncomingGood;
+use App\Http\Requests\IncomingGoodFilterRequest;
 use App\Http\Requests\IncomingGoodRequest;
 use App\Models\Category;
 use App\Models\IncomingGood;
@@ -11,6 +12,7 @@ use App\Models\SubCategory;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -20,24 +22,28 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class IncomingGoodController extends Controller
 {
     /**
-     * Display a paginated list of incoming goods.
+     * Display a filtered, paginated list of incoming goods.
      */
-    public function index(Request $request): Response
+    public function index(IncomingGoodFilterRequest $request): Response
     {
         $user = $request->user();
+        $filters = $request->filters();
 
         $incomingGoods = IncomingGood::query()
             ->visibleTo($user)
             ->with(['operator:id,name', 'subCategory.category', 'items'])
             ->withSum('items as grand_total', 'total')
-            ->latest()
-            ->latest('id')
+            ->filter($filters)
             ->paginate(10)
             ->withQueryString()
             ->through(fn (IncomingGood $incomingGood): array => $this->listItem($incomingGood, $user));
 
         return Inertia::render('incoming-goods/index', [
             'incomingGoods' => $incomingGoods,
+            'filters' => $filters,
+            'categories' => Category::query()->orderBy('name')->get(['id', 'code', 'name']),
+            'subCategories' => SubCategory::query()->orderBy('name')->get(['id', 'category_id', 'name', 'price_limit']),
+            'years' => $this->availableYears($user),
         ]);
     }
 
@@ -127,6 +133,23 @@ class IncomingGoodController extends Controller
     }
 
     /**
+     * Toggle the verification status of the given incoming goods.
+     */
+    public function toggleVerification(IncomingGood $incomingGood): RedirectResponse
+    {
+        Gate::authorize('verify', $incomingGood);
+
+        $incomingGood->update(['is_verified' => ! $incomingGood->is_verified]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $incomingGood->is_verified ? 'Data barang masuk telah diverifikasi.' : 'Verifikasi data barang masuk dibatalkan.',
+        ]);
+
+        return back();
+    }
+
+    /**
      * Download the attachment of the given incoming goods.
      */
     public function attachment(IncomingGood $incomingGood): StreamedResponse
@@ -171,6 +194,26 @@ class IncomingGoodController extends Controller
                 'verify' => $user->can('verify', $incomingGood),
             ],
         ];
+    }
+
+    /**
+     * Get every year that has incoming goods visible to the user, newest first.
+     *
+     * @return list<int>
+     */
+    private function availableYears(User $user): array
+    {
+        $range = IncomingGood::query()
+            ->visibleTo($user)
+            ->toBase()
+            ->selectRaw('MIN(created_at) as first_date, MAX(created_at) as last_date')
+            ->first();
+
+        if (! $range?->first_date) {
+            return [now()->year];
+        }
+
+        return range(Carbon::parse($range->last_date)->year, Carbon::parse($range->first_date)->year);
     }
 
     /**

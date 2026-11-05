@@ -272,3 +272,81 @@ test('sub categories and users referenced by incoming goods can not be deleted',
     $this->assertModelExists($this->subCategory);
     $this->assertModelExists($this->operator);
 });
+
+test('incoming goods can be filtered by category, sub category and year', function (string $filter) {
+    $otherSubCategory = SubCategory::factory()->create();
+    $expected = IncomingGood::factory()->withItems()->for($this->operator, 'operator')->for($this->subCategory)
+        ->create(['origin' => 'PT. Cocok', 'created_at' => '2025-03-01 10:00:00']);
+    IncomingGood::factory()->withItems()->for($this->operator, 'operator')->for($otherSubCategory)
+        ->create(['created_at' => '2024-03-01 10:00:00']);
+
+    $query = match ($filter) {
+        'category' => ['category_id' => $this->category->id],
+        'sub category' => ['sub_category_id' => $this->subCategory->id],
+        'year' => ['year' => 2025],
+    };
+
+    $this->actingAs($this->admin)
+        ->get(route('incoming-goods.index', $query))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('incomingGoods.data', 1)
+            ->where('incomingGoods.data.0.id', $expected->id)
+            ->where('years', [2025, 2024]));
+})->with(['category', 'sub category', 'year']);
+
+test('incoming goods can be searched by origin or sub category name', function (string $search) {
+    IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)->create(['origin' => 'PT. Sidomakmur']);
+    IncomingGood::factory()->for($this->operator, 'operator')
+        ->for(SubCategory::factory()->create(['name' => 'Perabotan']))
+        ->create(['origin' => 'PT. Sejahtera']);
+
+    $this->actingAs($this->admin)
+        ->get(route('incoming-goods.index', ['search' => $search]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('incomingGoods.data', 1)
+            ->where('incomingGoods.data.0.origin', 'PT. Sidomakmur'));
+})->with(['origin' => 'sidomak', 'sub category name' => 'alat tulis']);
+
+test('incoming goods can be sorted by date, origin and total', function (string $sort, string $direction, array $expectedOrigins) {
+    $cheap = IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)
+        ->create(['origin' => 'B Murah', 'created_at' => '2026-01-01 08:00:00']);
+    $cheap->items()->create(['code' => 'ATK0001', 'name' => 'Pena', 'price' => 1000, 'quantity' => 1, 'unit' => 'Buah', 'total' => 1000]);
+
+    $expensive = IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)
+        ->create(['origin' => 'C Mahal', 'created_at' => '2026-02-01 08:00:00']);
+    $expensive->items()->create(['code' => 'ATK0002', 'name' => 'Kertas', 'price' => 50000, 'quantity' => 2, 'unit' => 'Rim', 'total' => 100000]);
+
+    $middle = IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)
+        ->create(['origin' => 'A Sedang', 'created_at' => '2026-03-01 08:00:00']);
+    $middle->items()->create(['code' => 'ATK0003', 'name' => 'Map', 'price' => 5000, 'quantity' => 2, 'unit' => 'Pak', 'total' => 10000]);
+
+    $this->actingAs($this->admin)
+        ->get(route('incoming-goods.index', ['sort' => $sort, 'direction' => $direction]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('incomingGoods.data', fn ($rows) => collect($rows)->pluck('origin')->all() === $expectedOrigins));
+})->with([
+    'newest first by default' => ['date', 'desc', ['A Sedang', 'C Mahal', 'B Murah']],
+    'origin ascending' => ['origin', 'asc', ['A Sedang', 'B Murah', 'C Mahal']],
+    'total descending' => ['total', 'desc', ['C Mahal', 'A Sedang', 'B Murah']],
+    'total ascending' => ['total', 'asc', ['B Murah', 'A Sedang', 'C Mahal']],
+]);
+
+test('admins can toggle the verification status', function () {
+    $incomingGood = IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)->create();
+
+    $this->actingAs($this->admin)->patch(route('incoming-goods.toggle-verification', $incomingGood))->assertRedirect();
+    expect($incomingGood->fresh()->is_verified)->toBeTrue();
+
+    $this->actingAs($this->admin)->patch(route('incoming-goods.toggle-verification', $incomingGood));
+    expect($incomingGood->fresh()->is_verified)->toBeFalse();
+});
+
+test('operators can not verify incoming goods, even their own', function () {
+    $incomingGood = IncomingGood::factory()->for($this->operator, 'operator')->for($this->subCategory)->create();
+
+    $this->actingAs($this->operator)
+        ->patch(route('incoming-goods.toggle-verification', $incomingGood))
+        ->assertForbidden();
+
+    expect($incomingGood->fresh()->is_verified)->toBeFalse();
+});

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/incoming-goods')->name('home');
 
 Route::middleware('auth')->group(function () {
+    Route::patch('incoming-goods/{incomingGood}/verify', [IncomingGoodController::class, 'toggleVerification'])->name('incoming-goods.toggle-verification');
     Route::get('incoming-goods/{incomingGood}/attachment', [IncomingGoodController::class, 'attachment'])->name('incoming-goods.attachment');
     Route::resource('incoming-goods', IncomingGoodController::class)
         ->except(['show'])
