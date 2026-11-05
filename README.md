@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| **Link Deployment (Live App)** | _[isi URL aplikasi]_ |
+| **Link Deployment (Live App)** | https://jmc-barang.infinityfreeapp.com |
 | **Link Video Demo** | _[isi URL video]_ |
+| **Repository** | https://github.com/andrieone/jmc-inventory-management |
 
 Aplikasi pengelolaan barang masuk dengan hak akses **Admin** dan **Operator**, dibuat untuk Tes Teknis Fullstack Programmer (Level Medium).
 
@@ -63,7 +64,7 @@ Prasyarat: PHP 8.3 (ekstensi `pdo_mysql`, `zip`, `xml`), Composer 2, Node.js 22,
 
 ```bash
 # 1. Clone repository
-git clone <url-repository> jmc-inventory-management
+git clone https://github.com/andrieone/jmc-inventory-management.git
 cd jmc-inventory-management
 
 # 2. Install dependency
