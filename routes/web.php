@@ -2,10 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::redirect('/', '/incoming-goods')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+Route::middleware('auth')->group(function () {
+    Route::inertia('incoming-goods', 'incoming-goods/index')->name('incoming-goods.index');
 });
-
-require __DIR__.'/settings.php';
