@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ExportIncomingGoods;
 use App\Actions\SaveIncomingGood;
 use App\Http\Requests\IncomingGoodFilterRequest;
 use App\Http\Requests\IncomingGoodRequest;
@@ -10,6 +11,7 @@ use App\Models\IncomingGood;
 use App\Models\IncomingGoodItem;
 use App\Models\SubCategory;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IncomingGoodController extends Controller
@@ -44,6 +47,37 @@ class IncomingGoodController extends Controller
             'categories' => Category::query()->orderBy('name')->get(['id', 'code', 'name']),
             'subCategories' => SubCategory::query()->orderBy('name')->get(['id', 'category_id', 'name', 'price_limit']),
             'years' => $this->availableYears($user),
+        ]);
+    }
+
+    /**
+     * Download the filtered incoming goods as an Excel file.
+     */
+    public function export(IncomingGoodFilterRequest $request, ExportIncomingGoods $exportIncomingGoods): BinaryFileResponse
+    {
+        $query = IncomingGood::query()
+            ->visibleTo($request->user())
+            ->with(['operator:id,name', 'subCategory', 'items'])
+            ->withSum('items as grand_total', 'total')
+            ->filter($request->filters());
+
+        return response()
+            ->download($exportIncomingGoods->handle($query), 'barang-masuk-'.now()->format('Ymd-His').'.xlsx')
+            ->deleteFileAfterSend();
+    }
+
+    /**
+     * Show the printable incoming goods letter.
+     */
+    public function print(IncomingGood $incomingGood): View
+    {
+        Gate::authorize('view', $incomingGood);
+
+        $incomingGood->load(['operator', 'subCategory.category', 'items']);
+
+        return view('incoming-goods.print', [
+            'incomingGood' => $incomingGood,
+            'grandTotal' => $incomingGood->items->sum('total'),
         ]);
     }
 

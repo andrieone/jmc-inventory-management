@@ -5,7 +5,10 @@ import {
     ArrowUpDown,
     CircleCheck,
     CircleMinus,
+    FileSpreadsheet,
+    Paperclip,
     Plus,
+    Printer,
 } from 'lucide-react';
 import { IncomingGoodsTable } from '@/components/incoming-goods-table';
 import { Pagination } from '@/components/pagination';
@@ -14,7 +17,14 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Card, CardToolbar } from '@/components/ui/table';
 import { useTableFilters } from '@/hooks/use-table-filters';
-import { create, index, toggleVerification } from '@/routes/incoming-goods';
+import {
+    attachment,
+    create,
+    exportMethod,
+    index,
+    print,
+    toggleVerification,
+} from '@/routes/incoming-goods';
 import type {
     Category,
     IncomingGoodListItem,
@@ -86,6 +96,14 @@ export default function IncomingGoodsIndex({
         );
     };
 
+    const exportUrl = exportMethod.url({
+        query: Object.fromEntries(
+            Object.entries(filters).filter(
+                ([, value]) => value !== null && value !== '',
+            ),
+        ),
+    });
+
     const toggleVerified = (row: IncomingGoodListItem) => {
         router.patch(
             toggleVerification.url(row.id),
@@ -100,11 +118,22 @@ export default function IncomingGoodsIndex({
 
             <Card>
                 <CardToolbar>
-                    <Button asChild>
-                        <Link href={create()}>
-                            <Plus /> Tambah Data
-                        </Link>
-                    </Button>
+                    <div className="flex gap-2">
+                        <Button asChild>
+                            <Link href={create()}>
+                                <Plus /> Tambah Data
+                            </Link>
+                        </Button>
+                        <Button
+                            variant="outline"
+                            asChild
+                            className="border-green-600 text-green-700 hover:bg-green-50 hover:text-green-800"
+                        >
+                            <a href={exportUrl}>
+                                <FileSpreadsheet /> Export Excel
+                            </a>
+                        </Button>
+                    </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                         <NativeSelect
@@ -170,6 +199,30 @@ export default function IncomingGoodsIndex({
                     rows={incomingGoods.data}
                     firstRowNumber={incomingGoods.from ?? 1}
                     renderHeader={renderSortableHeader}
+                    renderExtraActions={(row) => (
+                        <>
+                            <a
+                                href={print.url(row.id)}
+                                target="_blank"
+                                rel="noopener"
+                                className="text-slate-600 hover:text-primary"
+                                title="Cetak surat masuk"
+                                aria-label="Cetak surat masuk"
+                            >
+                                <Printer className="size-4" />
+                            </a>
+                            {row.has_attachment && (
+                                <a
+                                    href={attachment.url(row.id)}
+                                    className="text-slate-600 hover:text-primary"
+                                    title="Unduh lampiran"
+                                    aria-label="Unduh lampiran"
+                                >
+                                    <Paperclip className="size-4" />
+                                </a>
+                            )}
+                        </>
+                    )}
                     renderStatus={(row) => {
                         const Icon = row.is_verified
                             ? CircleCheck
