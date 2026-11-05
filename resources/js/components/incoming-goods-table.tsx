@@ -3,7 +3,7 @@ import { Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ConfirmDeleteButton } from '@/components/confirm-delete-button';
 import { Table, TableCell, TableEmpty, TableHead } from '@/components/ui/table';
-import { formatDateTime, formatRupiah } from '@/lib/format';
+import { formatRupiah } from '@/lib/format';
 import { destroy, edit } from '@/routes/incoming-goods';
 import type { IncomingGoodListItem } from '@/types';
 
@@ -29,7 +29,7 @@ export function IncomingGoodsTable({
     renderStatus,
 }: Props) {
     return (
-        <Table>
+        <Table className="text-[13px] [&_td]:px-2 [&_th]:px-2">
             <thead>
                 <tr>
                     <TableHead className="w-10">No</TableHead>
@@ -97,7 +97,7 @@ export function IncomingGoodsTable({
                                         rowSpan={span}
                                         className="align-top whitespace-nowrap"
                                     >
-                                        {formatDateTime(row.created_at)}
+                                        {row.created_at}
                                     </TableCell>
                                     <TableCell
                                         rowSpan={span}

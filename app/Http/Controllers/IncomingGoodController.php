@@ -204,7 +204,7 @@ class IncomingGoodController extends Controller
     {
         return [
             'id' => $incomingGood->id,
-            'created_at' => $incomingGood->created_at?->toIso8601String(),
+            'created_at' => $incomingGood->created_at?->format('d/m/y H:i:s'),
             'origin' => $incomingGood->origin,
             'letter_number' => $incomingGood->letter_number,
             'operator' => $incomingGood->operator->name,

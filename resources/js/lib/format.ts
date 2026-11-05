@@ -27,13 +27,3 @@ export function parseRupiah(value: string): number | null {
 
     return digits === '' ? null : Number(digits);
 }
-
-/**
- * Format an ISO date-time string as "dd/mm/yy HH:mm:ss".
- */
-export function formatDateTime(value: string): string {
-    const date = new Date(value);
-    const pad = (part: number) => String(part).padStart(2, '0');
-
-    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${String(date.getFullYear()).slice(-2)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
