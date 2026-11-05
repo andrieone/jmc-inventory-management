@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Link Deployment (Live App)** | https://jmc-barang.infinityfreeapp.com |
-| **Link Video Demo** | _[isi URL video]_ |
+| **Link Video Demo** | https://www.loom.com/share/8d2c2896b5be4bd68cd149db37ad0886 |
 | **Repository** | https://github.com/andrieone/jmc-inventory-management |
 
 Aplikasi pengelolaan barang masuk dengan hak akses **Admin** dan **Operator**, dibuat untuk Tes Teknis Fullstack Programmer (Level Medium).
